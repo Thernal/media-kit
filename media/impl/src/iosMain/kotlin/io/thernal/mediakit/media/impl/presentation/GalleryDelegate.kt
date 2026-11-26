@@ -4,6 +4,7 @@ import io.thernal.mediakit.media.api.domain.MediaFile
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.PickResult
 import io.thernal.mediakit.media.api.domain.Rejection
+import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
 import io.thernal.mediakit.media.impl.domain.PickedItem
 import io.thernal.mediakit.media.impl.domain.prepareImage
 import io.thernal.mediakit.media.impl.domain.toPickResult
@@ -20,7 +21,7 @@ import kotlin.coroutines.suspendCoroutine
 /** The photo library (PHPicker): no permission, up to the picker's selection limit. */
 internal class GalleryDelegate(
     private val scope: CoroutineScope,
-    private val maxFileSizeBytes: () -> Long?,
+    private val options: () -> ImagePickerOptions,
     private val deliver: (PickResult) -> Unit,
 ) : NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(
@@ -36,7 +37,12 @@ internal class GalleryDelegate(
         scope.launch {
             val items = results.mapIndexed { index, result ->
                 when (val loaded = result.load(fallbackName = "image_${index + 1}")) {
-                    is PickedItem.Accepted -> prepareImage(loaded.file, maxFileSizeBytes(), IosImageCodec)
+                    is PickedItem.Accepted -> prepareImage(
+                        file = loaded.file,
+                        options = options(),
+                        codec = IosImageCodec,
+                    )
+
                     is PickedItem.Refused -> loaded
                 }
             }

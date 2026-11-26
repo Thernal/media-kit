@@ -38,18 +38,12 @@ internal object IosMediaPickerProvider : MediaPickerProvider {
         val currentOptions by rememberUpdatedState(options)
         val camera = LocalCameraPermission.current.rememberCameraAccess()
         val delegates = remember {
-            val maxBytes = { currentOptions.maxFileSizeBytes }
+            val imageOptions = { currentOptions }
             val result = { value: PickResult -> deliver(value) }
             ImageDelegates(
-                gallery = GalleryDelegate(scope = scope, maxFileSizeBytes = maxBytes, deliver = result),
-                camera = CameraDelegate(scope = scope, maxFileSizeBytes = maxBytes, deliver = result),
-                documents = DocumentDelegate(
-                    scope = scope,
-                    asImages = true,
-                    allowedMimeTypes = { listOf(MimeType.Image.ALL) },
-                    maxFileSizeBytes = maxBytes,
-                    deliver = result,
-                ),
+                gallery = GalleryDelegate(scope = scope, options = imageOptions, deliver = result),
+                camera = CameraDelegate(scope = scope, options = imageOptions, deliver = result),
+                documents = DocumentDelegate(scope = scope, deliver = result, imageOptions = imageOptions),
             )
         }
         return remember(camera) {
@@ -90,7 +84,6 @@ internal object IosMediaPickerProvider : MediaPickerProvider {
         val delegate = remember {
             DocumentDelegate(
                 scope = scope,
-                asImages = false,
                 allowedMimeTypes = { currentOptions.mimeTypes },
                 maxFileSizeBytes = { currentOptions.maxFileSizeBytes },
                 deliver = { deliver(it) },

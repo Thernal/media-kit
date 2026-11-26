@@ -21,6 +21,12 @@ simulator it returns `Unavailable`.
 `rememberImagePicker(maxItems = 10) { }` — the gallery allows up to 10; `result.files` holds those that
 passed, `result.rejected` the others.
 
+## For an upload
+
+`rememberImagePicker(maxItems = 10, maxLongestSidePx = 2048, jpegQuality = 85) { }` — an image with a longer
+side, or one that is neither JPEG nor PNG, arrives as a JPEG within 2048 px (transparency on white, `uri`
+null); a JPEG or PNG within it keeps its bytes. The app does not scale or convert before uploading.
+
 ## A file
 
 ```kotlin

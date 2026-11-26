@@ -4,6 +4,7 @@ import io.thernal.mediakit.media.api.domain.MediaFile
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.PickResult
 import io.thernal.mediakit.media.api.domain.Rejection
+import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
 import io.thernal.mediakit.media.impl.domain.PickedItem
 import io.thernal.mediakit.media.impl.domain.prepareImage
 import io.thernal.mediakit.media.impl.domain.toPickResult
@@ -20,7 +21,7 @@ import platform.darwin.NSObject
 /** The camera (UIImagePickerController). The photo arrives as a UIImage and leaves as an upright JPEG. */
 internal class CameraDelegate(
     private val scope: CoroutineScope,
-    private val maxFileSizeBytes: () -> Long?,
+    private val options: () -> ImagePickerOptions,
     private val deliver: (PickResult) -> Unit,
 ) : NSObject(), UIImagePickerControllerDelegateProtocol, UINavigationControllerDelegateProtocol {
     override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
@@ -45,9 +46,9 @@ internal class CameraDelegate(
                 PickedItem.Refused(Rejection.Unreadable(name))
             } else {
                 prepareImage(
-                    MediaFile(name = name, bytes = bytes, mimeType = MimeType.Image.JPEG),
-                    maxFileSizeBytes(),
-                    IosImageCodec,
+                    file = MediaFile(name = name, bytes = bytes, mimeType = MimeType.Image.JPEG),
+                    options = options(),
+                    codec = IosImageCodec,
                 )
             }
             deliver(listOf(item).toPickResult())

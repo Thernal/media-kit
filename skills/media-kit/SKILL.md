@@ -26,11 +26,14 @@ status media-kit` shows what moved upstream; offer `kit update media-kit` rather
 
 ## 2. The model
 
-- Pick: `rememberImagePicker(maxItems, maxFileSizeBytes) { result -> }` then `picker.pick(ImageSource.X)`;
+- Pick: `rememberImagePicker(maxItems, maxFileSizeBytes, maxLongestSidePx, jpegQuality) { result -> }` then
+  `picker.pick(ImageSource.X)`;
   `rememberFilePicker(mimeTypes, maxFileSizeBytes) { }` then `picker.pick()`.
 - The result is a `PickResult`: `Picked(files, rejected)`, `Rejected`, `Cancelled`, `PermissionDenied`,
   `Unavailable`. Rejections are typed; the app words them. Nothing throws.
-- Picked images are always decodable, upright JPEG/PNG/GIF/WebP — HEIC converted, SVG refused.
+- Picked images are always decodable, upright JPEG/PNG/GIF/WebP — HEIC converted, SVG refused. With
+  `maxLongestSidePx` they are JPEG or PNG within that side: anything larger or of another type is re-encoded
+  to JPEG once.
 - Crop: `ImageCropScreen(rememberImageCropState(file, CropOptions(...)), onCancel, onCropped, onError)`, or
   `ImageCropper(state)` with the app's own controls. Preview: `ZoomableImage(model, …)`.
 - The camera permission goes through `CameraPermission`; the kit's is minimal and meant to be replaced.

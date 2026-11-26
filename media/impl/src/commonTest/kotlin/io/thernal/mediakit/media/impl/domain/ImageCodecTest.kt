@@ -4,6 +4,7 @@ import io.thernal.mediakit.media.api.domain.MediaFile
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.PickResult
 import io.thernal.mediakit.media.api.domain.Rejection
+import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,10 +13,30 @@ import kotlin.test.assertNull
 
 private class FakeCodec(
     private val jpeg: ByteArray? = byteArrayOf(9, 9),
+    private val side: Int? = 100,
 ) : ImageCodec {
     var normalized = 0
+    var transcoded = 0
+    val scaled = mutableListOf<Pair<Int, Int>>()
 
-    override suspend fun transcodeToJpeg(bytes: ByteArray): ByteArray? {
+    override suspend fun transcodeToJpeg(
+        bytes: ByteArray,
+        quality: Int,
+    ): ByteArray? {
+        transcoded++
+        return jpeg
+    }
+
+    override suspend fun longestSide(bytes: ByteArray): Int? {
+        return side
+    }
+
+    override suspend fun scaleToJpeg(
+        bytes: ByteArray,
+        maxLongestSidePx: Int,
+        quality: Int,
+    ): ByteArray? {
+        scaled += maxLongestSidePx to quality
         return jpeg
     }
 
@@ -37,7 +58,11 @@ class ImagePipelineTest {
     @Test
     fun `a HEIC becomes a JPEG without the original uri`() {
         runTest {
-            val item = prepareImage(file(name = "photo.heic", mimeType = MimeType.Image.HEIC), null, FakeCodec())
+            val item = prepareImage(
+                file(name = "photo.heic", mimeType = MimeType.Image.HEIC),
+                ImagePickerOptions(),
+                FakeCodec(),
+            )
 
             val accepted = assertIs<PickedItem.Accepted>(item)
             assertEquals("photo.jpg", accepted.file.name)
@@ -52,7 +77,7 @@ class ImagePipelineTest {
         runTest {
             val item = prepareImage(
                 file(name = "photo.heif", mimeType = MimeType.Image.HEIF),
-                null,
+                ImagePickerOptions(),
                 FakeCodec(jpeg = null),
             )
 
@@ -65,8 +90,8 @@ class ImagePipelineTest {
         runTest {
             val codec = FakeCodec()
 
-            prepareImage(file(name = "a.jpg", mimeType = MimeType.Image.JPEG), null, codec)
-            prepareImage(file(name = "b.png", mimeType = MimeType.Image.PNG), null, codec)
+            prepareImage(file(name = "a.jpg", mimeType = MimeType.Image.JPEG), ImagePickerOptions(), codec)
+            prepareImage(file(name = "b.png", mimeType = MimeType.Image.PNG), ImagePickerOptions(), codec)
 
             assertEquals(1, codec.normalized)
         }
@@ -75,7 +100,11 @@ class ImagePipelineTest {
     @Test
     fun `an image the cropper cannot decode is refused at pick time`() {
         runTest {
-            val item = prepareImage(file(name = "logo.svg", mimeType = "image/svg+xml"), null, FakeCodec())
+            val item = prepareImage(
+                file(name = "logo.svg", mimeType = "image/svg+xml"),
+                ImagePickerOptions(),
+                FakeCodec(),
+            )
 
             assertEquals(PickedItem.Refused(Rejection.UnsupportedType("logo.svg", "image/svg+xml")), item)
         }
@@ -84,13 +113,117 @@ class ImagePipelineTest {
     @Test
     fun `the size limit applies to the final bytes`() {
         runTest {
-            val item = prepareImage(file(name = "big.png", mimeType = MimeType.Image.PNG, size = 10), 8, FakeCodec())
+            val item = prepareImage(
+                file(name = "big.png", mimeType = MimeType.Image.PNG, size = 10),
+                ImagePickerOptions(maxFileSizeBytes = 8),
+                FakeCodec(),
+            )
 
             assertEquals(
                 PickedItem.Refused(Rejection.TooLarge(name = "big.png", limitBytes = 8, actualBytes = 10)),
                 item,
             )
         }
+    }
+}
+
+private val UPLOAD = ImagePickerOptions(maxLongestSidePx = 2048, jpegQuality = 85)
+
+class ImageScalingTest {
+    @Test
+    fun `an oversized JPEG is scaled to the limit at the asked quality`() {
+        runTest {
+            val codec = FakeCodec(side = 4000)
+
+            val item = prepareImage(file(name = "a.jpg", mimeType = MimeType.Image.JPEG), UPLOAD, codec)
+
+            val accepted = assertIs<PickedItem.Accepted>(item)
+            assertEquals(listOf(2048 to 85), codec.scaled)
+            assertEquals(0, codec.normalized)
+            assertEquals(2L, accepted.file.size)
+            assertNull(accepted.file.uri)
+        }
+    }
+
+    @Test
+    fun `a small WEBP becomes a JPEG`() {
+        runTest {
+            val codec = FakeCodec()
+
+            val item = prepareImage(file(name = "a.webp", mimeType = MimeType.Image.WEBP), UPLOAD, codec)
+
+            val accepted = assertIs<PickedItem.Accepted>(item)
+            assertEquals("a.jpg", accepted.file.name)
+            assertEquals(MimeType.Image.JPEG, accepted.file.mimeType)
+            assertEquals(listOf(2048 to 85), codec.scaled)
+        }
+    }
+
+    @Test
+    fun `a small PNG is left untouched`() {
+        runTest {
+            val codec = FakeCodec(side = 2048)
+            val png = file(name = "a.png", mimeType = MimeType.Image.PNG)
+
+            val item = prepareImage(png, UPLOAD, codec)
+
+            assertEquals(PickedItem.Accepted(png), item)
+            assertEquals(emptyList(), codec.scaled)
+        }
+    }
+
+    @Test
+    fun `a HEIC is encoded once`() {
+        runTest {
+            val codec = FakeCodec()
+
+            prepareImage(file(name = "a.heic", mimeType = MimeType.Image.HEIC), UPLOAD, codec)
+
+            assertEquals(1, codec.scaled.size)
+            assertEquals(0, codec.transcoded)
+        }
+    }
+
+    @Test
+    fun `without a limit a WEBP passes as it is`() {
+        runTest {
+            val codec = FakeCodec(side = 9000)
+            val webp = file(name = "a.webp", mimeType = MimeType.Image.WEBP)
+
+            assertEquals(PickedItem.Accepted(webp), prepareImage(webp, ImagePickerOptions(), codec))
+            assertEquals(emptyList(), codec.scaled)
+        }
+    }
+
+    @Test
+    fun `an unsupported type is refused rather than re-encoded`() {
+        runTest {
+            val codec = FakeCodec()
+
+            val item = prepareImage(file(name = "logo.svg", mimeType = "image/svg+xml"), UPLOAD, codec)
+
+            assertEquals(PickedItem.Refused(Rejection.UnsupportedType("logo.svg", "image/svg+xml")), item)
+            assertEquals(emptyList(), codec.scaled)
+        }
+    }
+
+    @Test
+    fun `an oversized JPEG that cannot be decoded is refused as unreadable`() {
+        runTest {
+            val codec = FakeCodec(jpeg = null, side = 4000)
+
+            val item = prepareImage(file(name = "a.jpg", mimeType = MimeType.Image.JPEG), UPLOAD, codec)
+
+            assertEquals(PickedItem.Refused(Rejection.Unreadable("a.jpg")), item)
+        }
+    }
+
+    @Test
+    fun `fitting keeps the ratio and never scales up`() {
+        assertEquals(PixelSize(width = 2048, height = 1536), fitWithin(4000, 3000, 2048))
+        assertEquals(PixelSize(width = 1536, height = 2048), fitWithin(3000, 4000, 2048))
+        assertEquals(PixelSize(width = 800, height = 600), fitWithin(800, 600, 2048))
+        assertEquals(PixelSize(width = 2048, height = 1), fitWithin(10000, 1, 2048))
     }
 }
 

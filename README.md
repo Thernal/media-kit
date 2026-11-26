@@ -2,7 +2,8 @@
 
 Picking and cropping images and picking files in a Compose Multiplatform app (android, iosArm64,
 iosSimulatorArm64): the system photo picker (several at once), the camera, the document picker; HEIC
-converted and orientation fixed at pick time; type and size checks as typed results; an image cropper
+converted and orientation fixed at pick time, and on request images scaled down and re-encoded as JPEG for
+upload; type and size checks as typed results; an image cropper
 with ratios, zoom, rotation and mirror; a zoomable preview. No upload — what to do with the bytes is the
 app's.
 

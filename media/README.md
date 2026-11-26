@@ -24,8 +24,13 @@ With several images, the good ones still arrive (`Picked.files`) beside the refu
 Whatever the source, a picked image passes `prepareImage`: HEIC/HEIF becomes JPEG (Android 9+ through
 `ImageDecoder`, iOS through `UIImage`), a JPEG whose EXIF orientation is not upright is redrawn, anything
 the crop engine and Coil cannot decode on both platforms — SVG, RAW — is refused *now* rather than failing
-on the crop screen, and the size limit applies to the final bytes. The platform half is a two-method
-`ImageCodec`; the rules are common code, tested once.
+on the crop screen, and the size limit applies to the final bytes. The platform half is `ImageCodec`; the
+rules are common code, tested once.
+
+An upload limit (`maxLongestSidePx`) turns the pipeline into one re-encode: an image over the limit, or one
+neither JPEG nor PNG (HEIC included, instead of transcoding it first), is decoded once and written as one
+JPEG, on white because JPEG has no alpha. Android 9+ decodes straight to the target size, so a 50 MP photo
+is never held whole. A JPEG or PNG within the limit keeps its bytes: re-encoding it would only lose quality.
 
 A file picker checks the type and the size the platform reports before reading the bytes, so an oversized
 video is refused without loading it, and checks the size again on the bytes.
