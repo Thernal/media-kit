@@ -52,6 +52,16 @@ rememberImagePicker(maxFileSizeBytes = 10L * 1024 * 1024) { … }
 For images the limit applies to the final bytes (after HEIC → JPEG). An image over it is
 `Rejection.TooLarge(name, limitBytes, actualBytes)`.
 
+## Uploads: a longest side and JPEG or PNG only
+
+```kotlin
+rememberImagePicker(maxItems = 10, maxLongestSidePx = 2048, jpegQuality = 85) { … }
+```
+
+With `maxLongestSidePx`, an image with a longer side, or one that is neither JPEG nor PNG (HEIC, WebP, GIF —
+first frame), comes out as a JPEG within the limit, transparency on white, without a `uri`. A JPEG or PNG
+within the limit is not re-encoded. `jpegQuality` (default 90) also applies to HEIC transcoding.
+
 ## Any file
 
 ```kotlin

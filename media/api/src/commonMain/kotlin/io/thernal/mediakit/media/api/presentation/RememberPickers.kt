@@ -12,10 +12,17 @@ import io.thernal.mediakit.media.api.domain.PickResult
 fun rememberImagePicker(
     maxItems: Int = 1,
     maxFileSizeBytes: Long? = null,
+    maxLongestSidePx: Int? = null,
+    jpegQuality: Int = ImagePickerOptions.DEFAULT_JPEG_QUALITY,
     onResult: (PickResult) -> Unit,
 ): ImagePicker {
     return LocalMediaPickerProvider.current.rememberImagePicker(
-        options = ImagePickerOptions(maxItems = maxItems, maxFileSizeBytes = maxFileSizeBytes),
+        options = ImagePickerOptions(
+            maxItems = maxItems,
+            maxFileSizeBytes = maxFileSizeBytes,
+            maxLongestSidePx = maxLongestSidePx,
+            jpegQuality = jpegQuality,
+        ),
         onResult = onResult,
     )
 }

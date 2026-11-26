@@ -49,7 +49,7 @@ internal object AndroidMediaPickerProvider : MediaPickerProvider {
         val deliver by rememberUpdatedState(onResult)
         val camera = LocalCameraPermission.current.rememberCameraAccess()
         val receive: (List<Uri>) -> Unit = { uris ->
-            scope.launch { deliver(context.readImages(uris = uris, maxFileSizeBytes = options.maxFileSizeBytes)) }
+            scope.launch { deliver(context.readImages(uris = uris, options = options)) }
         }
         val openGallery = rememberGallery(maxItems = options.maxItems, receive = receive)
         val documents = rememberLauncherForActivityResult(
@@ -209,7 +209,7 @@ private fun Context.launchCapture(
 
 private suspend fun Context.readImages(
     uris: List<Uri>,
-    maxFileSizeBytes: Long?,
+    options: ImagePickerOptions,
 ): PickResult {
     val items = uris.mapIndexed { index, uri ->
         // Any image type is read; prepareImage refuses what the kit cannot decode, and checks the
@@ -223,7 +223,7 @@ private suspend fun Context.readImages(
         when (read) {
             is PickedItem.Accepted -> prepareImage(
                 file = read.file,
-                maxFileSizeBytes = maxFileSizeBytes,
+                options = options,
                 codec = AndroidImageCodec(),
             )
 

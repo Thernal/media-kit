@@ -2,6 +2,7 @@ package io.thernal.mediakit.media.impl.presentation
 
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.PickResult
+import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
 import io.thernal.mediakit.media.impl.domain.PickedItem
 import io.thernal.mediakit.media.impl.domain.prepareImage
 import io.thernal.mediakit.media.impl.domain.toPickResult
@@ -13,15 +14,16 @@ import platform.UIKit.UIDocumentPickerViewController
 import platform.darwin.NSObject
 
 /**
- * The document picker. [asImages] routes what it returns through the image pipeline (the image
- * picker's documents source); otherwise files are checked against [allowedMimeTypes] only.
+ * The document picker. [imageOptions] routes what it returns through the image pipeline (the image
+ * picker's documents source); without it files are checked against [allowedMimeTypes] and
+ * [maxFileSizeBytes] only.
  */
 internal class DocumentDelegate(
     private val scope: CoroutineScope,
-    private val asImages: Boolean,
-    private val allowedMimeTypes: () -> List<String>,
-    private val maxFileSizeBytes: () -> Long?,
     private val deliver: (PickResult) -> Unit,
+    private val imageOptions: (() -> ImagePickerOptions)? = null,
+    private val allowedMimeTypes: () -> List<String> = { listOf(MimeType.Image.ALL) },
+    private val maxFileSizeBytes: () -> Long? = { null },
 ) : NSObject(), UIDocumentPickerDelegateProtocol {
     override fun documentPicker(
         controller: UIDocumentPickerViewController,
@@ -36,11 +38,12 @@ internal class DocumentDelegate(
     }
 
     private suspend fun read(url: NSURL): PickedItem {
-        if (!asImages) {
+        val options = imageOptions?.invoke()
+        if (options == null) {
             return readFileUrl(url, allowedMimeTypes(), maxFileSizeBytes())
         }
         return when (val read = readFileUrl(url, listOf(MimeType.Image.ALL), null)) {
-            is PickedItem.Accepted -> prepareImage(read.file, maxFileSizeBytes(), IosImageCodec)
+            is PickedItem.Accepted -> prepareImage(file = read.file, options = options, codec = IosImageCodec)
             is PickedItem.Refused -> read
         }
     }
