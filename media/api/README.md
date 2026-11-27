@@ -84,7 +84,7 @@ through the image pipeline — pick images with the image picker.
 | `Rejected(rejections)` | everything failed the checks | say why, in the app's words |
 | `Cancelled` | the user closed the picker | nothing |
 | `PermissionDenied` | the camera permission was refused | explain, offer settings |
-| `Unavailable` | no camera (a simulator), or nothing on screen to present from | hide the camera option |
+| `Unavailable` | no camera (a simulator), no `NSCameraUsageDescription` in the iOS app's Info.plist (logged), or nothing on screen to present from | hide the camera option |
 
 | `Rejection` | Says |
 |---|---|
