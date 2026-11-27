@@ -16,6 +16,8 @@ import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
 import io.thernal.mediakit.media.api.presentation.LocalCameraPermission
 import io.thernal.mediakit.media.api.presentation.MediaPickerProvider
 import kotlinx.coroutines.launch
+import platform.Foundation.NSBundle
+import platform.Foundation.NSLog
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerViewController
@@ -134,7 +136,11 @@ private fun presentImageDocuments(
     PickerPresenter.present(controller = picker, onUnavailable = onUnavailable)
 }
 
-/** The camera when the device has one and the permission is (or becomes) granted. */
+/**
+ * The camera when the device has one, Info.plist explains it, and the permission is (or becomes) granted.
+ * iOS ends the app at the first camera request without NSCameraUsageDescription, so a missing one makes
+ * the camera unavailable instead, and the log says why.
+ */
 private suspend fun presentCamera(
     delegate: CameraDelegate,
     camera: CameraAccess,
@@ -143,6 +149,11 @@ private suspend fun presentCamera(
     val cameraSource = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
     when {
         !UIImagePickerController.isSourceTypeAvailable(cameraSource) -> deliver(PickResult.Unavailable)
+
+        NSBundle.mainBundle.objectForInfoDictionaryKey(CAMERA_USAGE_KEY) == null -> {
+            NSLog(MISSING_CAMERA_USAGE)
+            deliver(PickResult.Unavailable)
+        }
 
         !camera.isGranted && !camera.request() -> deliver(PickResult.PermissionDenied)
 
@@ -156,3 +167,6 @@ private suspend fun presentCamera(
         }
     }
 }
+
+private const val CAMERA_USAGE_KEY = "NSCameraUsageDescription"
+private const val MISSING_CAMERA_USAGE = "media-kit: Info.plist has no $CAMERA_USAGE_KEY; the camera is unavailable"

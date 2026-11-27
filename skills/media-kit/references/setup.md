@@ -70,6 +70,7 @@ interface AppCameraPermissionBindingsModule {
 ## Checks
 
 - Every pick returns `Cancelled` at once → the provider is not installed at the root.
-- The camera crashes the iOS app → `NSCameraUsageDescription` is missing.
-- The camera returns `Unavailable` → no camera (the iOS simulator has none).
+- The camera returns `Unavailable` on an iPhone → `NSCameraUsageDescription` is missing from Info.plist (the
+  device log says so); iOS would end the app at the camera request, so the kit does not make it.
+- The camera returns `Unavailable` on the simulator → it has no camera.
 - The camera returns `PermissionDenied` without a prompt → refused earlier; send the user to settings.
