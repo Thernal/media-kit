@@ -27,10 +27,26 @@ Button(onClick = { picker.pick(ImageSource.Camera) }) { Text("Take a photo") }
 
 `ImageSource.Gallery` is the system photo picker (no permission), `Camera` a new photo (asks for the camera
 permission first), `Documents` the document picker limited to images. The result is a `MediaFile`: `name`,
-`bytes`, `mimeType`, `size`, `extension`, and `uri` where the platform gave one.
+`path` (a file in the app's cache), `mimeType`, `size`, `extension`, and `uri` where the platform gave one.
+It holds no bytes, so it can sit in a screen's state; Coil shows the `path` as it is.
 
 Every image comes out decodable on both platforms: HEIC/HEIF is JPEG by now, a rotated JPEG is upright,
 and SVG, RAW and the like are rejected as `UnsupportedType`.
+
+## Reading, deleting and making files
+
+`api.data` has what works on the file itself. Read the bytes where they are sent, never into state:
+
+```kotlin
+suspend fun upload(photo: MediaFile) {
+    api.upload(bytes = photo.readBytes(), contentType = photo.mimeType)   // throws when the file is gone
+    photo.delete()                                                        // after the upload, or when dropped
+}
+```
+
+The system may clear the cache, and the first write of a process removes files older than a day, so a file
+kept in a draft can be gone: a failed `readBytes()` is a failed upload, shown as one. `MediaFile.fromBytes(name,
+bytes, mimeType)` writes bytes the app made itself into a new file the same way.
 
 ## Several images
 
@@ -153,11 +169,12 @@ which the root installs once (arch-kit's `ContributedLocals` does). Without it e
 ## Previews and tests
 
 `FakeMediaPickerProvider(answer = { request -> … })` (`testing`) answers every pick at once and records it
-in `requests`; `testImage()` is a small stand-in `MediaFile`. `FakeCameraPermission(isGranted, willGrantOnRequest)`
+in `requests`; `testImage()` (suspend) writes a small stand-in `MediaFile` to the cache. `FakeCameraPermission(isGranted, willGrantOnRequest)`
 drives the camera path.
 
 ```kotlin
-val pickers = FakeMediaPickerProvider(answer = { PickResult.Picked(listOf(testImage("avatar.jpg"))) })
+val avatar = testImage("avatar.jpg")                      // inside runTest: it writes the file
+val pickers = FakeMediaPickerProvider(answer = { PickResult.Picked(listOf(avatar)) })
 CompositionLocalProvider(LocalMediaPickerProvider provides pickers) { AvatarEditor() }
 // … tap "Choose a photo", then:
 assertEquals(PickRequest.Image(ImageSource.Gallery, ImagePickerOptions()), pickers.requests.single())

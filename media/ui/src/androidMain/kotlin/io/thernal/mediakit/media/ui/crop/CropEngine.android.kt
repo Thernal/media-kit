@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
+import io.thernal.mediakit.media.api.data.fromBytes
+import io.thernal.mediakit.media.api.data.readBytes
 import io.thernal.mediakit.media.api.domain.MediaFile
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.NormalizedCropRect
@@ -42,12 +44,13 @@ private suspend fun cropOn(
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ): MediaFile {
     return withContext(dispatcher) {
-        val decoded = BitmapFactory.decodeByteArray(source.bytes, 0, source.bytes.size)
+        val sourceBytes = source.readBytes()
+        val decoded = BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size)
             ?: error("Cannot decode ${source.name}")
-        val upright = decoded.upright(exifOrientation(source.bytes))
+        val upright = decoded.upright(exifOrientation(sourceBytes))
         val result = upright.cropped(rect = rect, rotation = rotation, mirrored = mirrored).fitted(maxOutputSize)
         val bytes = result.jpeg(jpegQuality)
-        MediaFile(
+        MediaFile.fromBytes(
             name = croppedName(source.name),
             bytes = bytes,
             mimeType = MimeType.Image.JPEG,

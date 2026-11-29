@@ -35,6 +35,21 @@ is never held whole. A JPEG or PNG within the limit keeps its bytes: re-encoding
 A file picker checks the type and the size the platform reports before reading the bytes, so an oversized
 video is refused without loading it, and checks the size again on the bytes.
 
+## A picked file is a file, not bytes
+
+The pipeline works on bytes in memory, and what it accepts is written once to the kit's cache directory
+(`media-files` under the app's cache): `MediaFile` carries the `path`, the size and the metadata, never the
+content. A screen's state can then hold the files it shows — a list of five photos costs five paths, not
+50 MB — Coil loads the path on both platforms, and a draft can keep it across process death. The bytes are
+read where they are sent: `readBytes()` in `api.data`, at upload time.
+
+Files are temporary. The app deletes one (`delete()`) once it is uploaded or dropped; the first write of a
+process removes the files older than a day, which no screen of this process can be showing; and the system
+may clear a cache on its own, so `readBytes()` fails on a file that is gone, and the app treats that like
+any failed upload. The Android directory comes from `java.io.tmpdir`, which Android points at the app's
+cache directory, so `MediaFile.fromBytes` needs no `Context`; the camera's own capture file is deleted once
+it is copied.
+
 ## The gallery is the system photo picker
 
 Android uses the Photo Picker (`PickVisualMedia`), iOS `PHPickerViewController`: no permission on either,

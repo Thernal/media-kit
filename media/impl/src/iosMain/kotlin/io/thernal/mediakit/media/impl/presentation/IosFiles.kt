@@ -1,6 +1,6 @@
 package io.thernal.mediakit.media.impl.presentation
 
-import io.thernal.mediakit.media.api.domain.MediaFile
+import io.thernal.mediakit.media.impl.domain.PickedBytes
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.Rejection
 import io.thernal.mediakit.media.impl.domain.PickedItem
@@ -69,7 +69,7 @@ internal fun readFileUrl(
             maxFileSizeBytes = maxFileSizeBytes,
         )?.let { return PickedItem.Refused(it) }
         val data = NSData.dataWithContentsOfURL(url) ?: return PickedItem.Refused(Rejection.Unreadable(name))
-        val file = MediaFile(name = name, bytes = data.toByteArray(), mimeType = mimeType, uri = url.absoluteString)
+        val file = PickedBytes(name = name, bytes = data.toByteArray(), mimeType = mimeType, uri = url.absoluteString)
         return checkFile(
             name = name,
             mimeType = mimeType,

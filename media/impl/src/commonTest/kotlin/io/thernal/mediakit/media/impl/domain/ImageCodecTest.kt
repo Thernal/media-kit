@@ -1,12 +1,16 @@
 package io.thernal.mediakit.media.impl.domain
 
-import io.thernal.mediakit.media.api.domain.MediaFile
+import io.thernal.mediakit.media.api.data.delete
+import io.thernal.mediakit.media.api.data.readBytes
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.PickResult
 import io.thernal.mediakit.media.api.domain.Rejection
 import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertFails
+import kotlin.test.assertNotEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -50,8 +54,8 @@ private fun file(
     name: String,
     mimeType: String,
     size: Int = 4,
-): MediaFile {
-    return MediaFile(name = name, bytes = ByteArray(size), mimeType = mimeType, uri = "content://$name")
+): PickedBytes {
+    return PickedBytes(name = name, bytes = ByteArray(size), mimeType = mimeType, uri = "content://$name")
 }
 
 class ImagePipelineTest {
@@ -262,20 +266,58 @@ class PickChecksTest {
     }
 
     @Test
-    fun `accepted files arrive with the rejected ones beside them`() {
-        val good = file(name = "a.jpg", mimeType = MimeType.Image.JPEG)
-        val bad = Rejection.Unreadable("b.jpg")
+    fun `accepted files arrive in the cache with the rejected ones beside them`() {
+        runTest {
+            val good = PickedBytes(name = "a.jpg", bytes = byteArrayOf(1, 2, 3), mimeType = MimeType.Image.JPEG)
+            val bad = Rejection.Unreadable("b.jpg")
 
-        val result = listOf(PickedItem.Accepted(good), PickedItem.Refused(bad)).toPickResult()
+            val result = listOf(PickedItem.Accepted(good), PickedItem.Refused(bad)).toPickResult()
 
-        assertEquals(PickResult.Picked(files = listOf(good), rejected = listOf(bad)), result)
+            val picked = assertIs<PickResult.Picked>(result)
+            val file = picked.files.single()
+            assertEquals("a.jpg", file.name)
+            assertEquals(MimeType.Image.JPEG, file.mimeType)
+            assertEquals(3L, file.size)
+            assertContentEquals(byteArrayOf(1, 2, 3), file.readBytes())
+            assertEquals(listOf(bad), picked.rejected)
+        }
+    }
+
+    @Test
+    fun `two picks of one name get files of their own`() {
+        runTest {
+            val first = PickedBytes(name = "a.jpg", bytes = byteArrayOf(1), mimeType = MimeType.Image.JPEG)
+            val second = PickedBytes(name = "a.jpg", bytes = byteArrayOf(2), mimeType = MimeType.Image.JPEG)
+
+            val picked = assertIs<PickResult.Picked>(
+                listOf(PickedItem.Accepted(first), PickedItem.Accepted(second)).toPickResult(),
+            )
+
+            assertNotEquals(picked.files[0].path, picked.files[1].path)
+            assertContentEquals(byteArrayOf(2), picked.files[1].readBytes())
+        }
+    }
+
+    @Test
+    fun `a deleted file can no longer be read`() {
+        runTest {
+            val bytes = PickedBytes(name = "a.jpg", bytes = byteArrayOf(1), mimeType = MimeType.Image.JPEG)
+            val file = assertIs<PickResult.Picked>(listOf(PickedItem.Accepted(bytes)).toPickResult()).files.single()
+
+            file.delete()
+            file.delete()
+
+            assertFails { file.readBytes() }
+        }
     }
 
     @Test
     fun `nothing accepted is rejected and nothing at all is a cancel`() {
-        val bad = Rejection.Unreadable("b.jpg")
+        runTest {
+            val bad = Rejection.Unreadable("b.jpg")
 
-        assertEquals(PickResult.Rejected(listOf(bad)), listOf(PickedItem.Refused(bad)).toPickResult())
-        assertEquals(PickResult.Cancelled, emptyList<PickedItem>().toPickResult())
+            assertEquals(PickResult.Rejected(listOf(bad)), listOf(PickedItem.Refused(bad)).toPickResult())
+            assertEquals(PickResult.Cancelled, emptyList<PickedItem>().toPickResult())
+        }
     }
 }

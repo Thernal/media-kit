@@ -3,57 +3,28 @@ package io.thernal.mediakit.media.api.domain
 import androidx.compose.runtime.Immutable
 
 /**
- * A picked or produced file, read into memory. [uri] points at where it came from (a content URI, a
- * file URL) when the platform gave one; [width] and [height] are known for images the kit produced.
- *
- * Equality is by [name] and content, so a copy with the same bytes is the same file.
+ * A picked or produced file, written to the app's cache: [path] is where its bytes are, for an image loader to show
+ * and an upload to read (`readBytes()` in `api.data`); state holds the file, never its bytes. [uri] points at where
+ * it came from (a content URI, a file URL) when the platform gave one; [width] and [height] are known for images
+ * the kit produced.
  */
 @Immutable
-class MediaFile(
+data class MediaFile(
     val name: String,
-    val bytes: ByteArray,
+    val path: String,
     val mimeType: String,
+    val size: Long,
     val uri: String? = null,
     val width: Int? = null,
     val height: Int? = null,
 ) {
-    val size: Long
-        get() = bytes.size.toLong()
-
     /** The part of [name] after the last dot, lower-case; empty when there is none. */
     val extension: String
         get() = name.substringAfterLast('.', "").lowercase()
 
-    fun copy(
-        name: String = this.name,
-        bytes: ByteArray = this.bytes,
-        mimeType: String = this.mimeType,
-        uri: String? = this.uri,
-        width: Int? = this.width,
-        height: Int? = this.height,
-    ): MediaFile {
-        return MediaFile(
-            name = name,
-            bytes = bytes,
-            mimeType = mimeType,
-            uri = uri,
-            width = width,
-            height = height,
-        )
-    }
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) {
-            return true
-        }
-        return other is MediaFile && name == other.name && bytes.contentEquals(other.bytes)
-    }
-
-    override fun hashCode(): Int {
-        return 31 * name.hashCode() + bytes.contentHashCode()
-    }
-
     override fun toString(): String {
         return "MediaFile(name=$name, size=$size, mimeType=$mimeType, hasUri=${uri != null})"
     }
+
+    companion object
 }

@@ -2,7 +2,6 @@
 
 package io.thernal.mediakit.media.impl.domain
 
-import io.thernal.mediakit.media.api.domain.MediaFile
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.Rejection
 import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
@@ -40,7 +39,7 @@ internal interface ImageCodec {
  * final bytes.
  */
 internal suspend fun prepareImage(
-    file: MediaFile,
+    file: PickedBytes,
     options: ImagePickerOptions,
     codec: ImageCodec,
 ): PickedItem {
@@ -98,7 +97,7 @@ private suspend fun ImageCodec.needsScaling(
 }
 
 /** The original URI still points at the old content; the new bytes are the file now. */
-private fun MediaFile.asJpeg(jpeg: ByteArray): MediaFile {
+private fun PickedBytes.asJpeg(jpeg: ByteArray): PickedBytes {
     return copy(
         name = name.substringBeforeLast('.') + ".jpg",
         bytes = jpeg,

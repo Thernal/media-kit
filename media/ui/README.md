@@ -105,5 +105,5 @@ ZoomableImage(model = imageUrl, contentDescription = null, modifier = Modifier.f
 
 Pinch 1–4×, double tap steps 1× → 2.5× → 4× → 1× around the tapped point, one finger pans a zoomed image.
 At 1× a one-finger drag is left to the parent (a pager, a swipe to dismiss). `model` is anything Coil
-loads — a URL (with the app's network fetcher), `file.bytes`, a path. `rememberZoomableState()` gives
+loads — a URL (with the app's network fetcher), a picked `file.path`. `rememberZoomableState()` gives
 `scale`, `offset` and `reset()`; `Modifier.zoomGestures(state)` puts the same gestures on other content.

@@ -2,7 +2,8 @@
 
 **Status:** open
 
-`MediaFile` holds the whole file in memory, as Act2Act's `FileEntity` did. Images after the pipeline are a
-few MB; a picked PDF or video can be far larger. A file-backed `MediaFile` (a path or URI plus a way to
-open a stream) would let an upload stream instead of copying. Until then, set `maxFileSizeBytes` on the
-file picker — it refuses oversized files before reading them.
+`MediaFile` is a file in the app's cache now, so nothing holds a picked file in memory after the pick. Two
+copies remain: the readers load the whole file to write it to the cache (a stream copy would do for the file
+picker, which runs no image pipeline), and an upload reads it whole with `readBytes()`. A way to open a
+stream from the path would let an upload stream instead. Until then, set `maxFileSizeBytes` on the file
+picker — it refuses oversized files before reading them.

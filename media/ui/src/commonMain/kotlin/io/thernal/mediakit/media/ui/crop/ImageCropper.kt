@@ -43,7 +43,7 @@ fun ImageCropper(
     }
     Box(modifier = modifier.onSizeChanged { containerSize = it.toSize() }) {
         AsyncImage(
-            model = state.file.bytes,
+            model = state.file.path,
             contentDescription = null,
             contentScale = ContentScale.Fit,
             onSuccess = { success -> intrinsicSize = success.painter.intrinsicSize },

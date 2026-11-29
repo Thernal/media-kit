@@ -56,10 +56,17 @@ internal object AndroidMediaPickerProvider : MediaPickerProvider {
             contract = ActivityResultContracts.OpenDocument(),
             onResult = { uri -> receive(listOfNotNull(uri)) },
         )
+        val receiveCapture: (List<Uri>) -> Unit = { uris ->
+            scope.launch {
+                deliver(context.readImages(uris = uris, options = options))
+                // The photo is in the kit's cache now; the camera's own file would only take space.
+                uris.forEach { uri -> val _ = context.contentResolver.delete(uri, null, null) }
+            }
+        }
         val openCamera = rememberCamera(
             camera = camera,
             scope = scope,
-            receive = receive,
+            receive = receiveCapture,
             deliver = { result -> deliver(result) },
         )
         return remember(key1 = options, key2 = camera) {
