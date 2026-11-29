@@ -4,13 +4,13 @@ Picking and cropping images and picking files in a Compose Multiplatform app (an
 iosSimulatorArm64): the system photo picker (several at once), the camera, the document picker; HEIC
 converted and orientation fixed at pick time, and on request images scaled down and re-encoded as JPEG for
 upload; type and size checks as typed results; an image cropper
-with ratios, zoom, rotation and mirror; a zoomable preview. No upload — what to do with the bytes is the
-app's.
+with ratios, zoom, rotation and mirror; a zoomable preview. Every picked or cropped file arrives as a file in the
+app's cache, so state holds a path, never the bytes. No upload — what to do with the file is the app's.
 
 ```kotlin
 val picker = rememberImagePicker(maxItems = 5, maxFileSizeBytes = 10 * MB) { result ->
     when (result) {
-        is PickResult.Picked -> onImages(result.files)            // MediaFile: name, bytes, mimeType…
+        is PickResult.Picked -> onImages(result.files)            // MediaFile: name, path, mimeType, size…
         is PickResult.Rejected -> showError(result.rejections)    // TooLarge, UnsupportedType, Unreadable
         PickResult.PermissionDenied -> showCameraSettingsHint()
         PickResult.Cancelled, PickResult.Unavailable -> Unit
@@ -23,7 +23,7 @@ Button(onClick = { picker.pick(ImageSource.Gallery) }) { Text("Choose photos") }
 ImageCropScreen(
     state = rememberImageCropState(file, CropOptions(initialRatio = AspectRatio.SQUARE, maxOutputSize = 1080)),
     onCancel = navigator::pop,
-    onCropped = { cropped -> upload(cropped.bytes) },
+    onCropped = { cropped -> upload(cropped) },            // readBytes() when the upload sends it
     onError = ::showError,
 )
 ```

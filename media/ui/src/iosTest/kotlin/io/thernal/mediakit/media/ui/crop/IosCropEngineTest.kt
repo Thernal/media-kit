@@ -1,5 +1,6 @@
 package io.thernal.mediakit.media.ui.crop
 
+import io.thernal.mediakit.media.api.data.fromBytes
 import io.thernal.mediakit.media.api.domain.MediaFile
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.NormalizedCropRect
@@ -20,7 +21,7 @@ import kotlin.test.assertEquals
 
 /** A real PNG, 40×20: red left half, blue right half. */
 @OptIn(ExperimentalForeignApi::class)
-private fun testPng(): MediaFile {
+private suspend fun testPng(): MediaFile {
     val format = UIGraphicsImageRendererFormat.defaultFormat().apply { scale = 1.0 }
     val image = UIGraphicsImageRenderer(size = CGSizeMake(40.0, 20.0), format = format).imageWithActions { _ ->
         UIColor.redColor.setFill()
@@ -31,7 +32,7 @@ private fun testPng(): MediaFile {
     val data = UIImagePNGRepresentation(image)!!
     val bytes = ByteArray(data.length.toInt())
     val _ = bytes.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
-    return MediaFile(name = "test.png", bytes = bytes, mimeType = MimeType.Image.PNG)
+    return MediaFile.fromBytes(name = "test.png", bytes = bytes, mimeType = MimeType.Image.PNG)
 }
 
 class IosCropEngineTest {

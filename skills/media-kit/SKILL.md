@@ -58,8 +58,11 @@ status media-kit` shows what moved upstream; offer `kit update media-kit` rather
 - Put user-facing words for rejections in the app's strings; the kit has none.
 - Replace the camera permission with `@ContributesTo(AppScope::class, replaces = [MediaCameraPermissionProvidersModule::class])`,
   never by editing the copied `wiring`.
-- Don't hold `MediaFile.bytes` in a ViewModel's state longer than needed — they are the whole file.
-- Upload is the app's: the kit hands over bytes and a MIME type.
+- A `MediaFile` is a path in the cache, so it may sit in state; never put its bytes there. `readBytes()`
+  (`api.data`) belongs in the upload, and `delete()` after it or when the file is dropped.
+- Show a picked or cropped image by its `path` (Coil loads it); never load the bytes to show it.
+- `readBytes()` throws when the system cleared the file: handle it as a failed upload.
+- Upload is the app's: the kit hands over a file and a MIME type.
 
 ## 5. Verify
 

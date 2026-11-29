@@ -4,7 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
-import io.thernal.mediakit.media.api.domain.MediaFile
+import io.thernal.mediakit.media.impl.domain.PickedBytes
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.Rejection
 import io.thernal.mediakit.media.impl.domain.PickedItem
@@ -43,7 +43,7 @@ internal suspend fun Context.readUri(
         } catch (_: SecurityException) {
             null
         } ?: return@withContext PickedItem.Refused(Rejection.Unreadable(name))
-        val file = MediaFile(name = name, bytes = bytes, mimeType = mimeType, uri = uri.toString())
+        val file = PickedBytes(name = name, bytes = bytes, mimeType = mimeType, uri = uri.toString())
         checkFile(
             name = name,
             mimeType = mimeType,

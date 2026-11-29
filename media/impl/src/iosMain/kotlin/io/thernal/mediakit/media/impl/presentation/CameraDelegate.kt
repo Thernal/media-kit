@@ -1,6 +1,6 @@
 package io.thernal.mediakit.media.impl.presentation
 
-import io.thernal.mediakit.media.api.domain.MediaFile
+import io.thernal.mediakit.media.impl.domain.PickedBytes
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.PickResult
 import io.thernal.mediakit.media.api.domain.Rejection
@@ -46,7 +46,7 @@ internal class CameraDelegate(
                 PickedItem.Refused(Rejection.Unreadable(name))
             } else {
                 prepareImage(
-                    file = MediaFile(name = name, bytes = bytes, mimeType = MimeType.Image.JPEG),
+                    file = PickedBytes(name = name, bytes = bytes, mimeType = MimeType.Image.JPEG),
                     options = options(),
                     codec = IosImageCodec,
                 )

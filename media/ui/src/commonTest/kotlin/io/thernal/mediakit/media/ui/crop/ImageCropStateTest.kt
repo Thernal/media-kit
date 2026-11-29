@@ -21,7 +21,7 @@ private fun state(
     image: Size = SQUARE_400,
 ): ImageCropState {
     val state = ImageCropState(
-        file = MediaFile(name = "a.jpg", bytes = ByteArray(1), mimeType = MimeType.Image.JPEG),
+        file = MediaFile(name = "a.jpg", path = "/cache/a.jpg", mimeType = MimeType.Image.JPEG, size = 1),
         options = options,
     )
     state.onLayout(containerSize = container, intrinsicSize = image)

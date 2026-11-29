@@ -48,14 +48,16 @@ fun Rejection.message(): UiString = when (this) {
 ## From a ViewModel
 
 The picker is UI: the screen owns it and posts the result as an intent. Never pass a picker or a
-`PickResult` callback into a ViewModel; pass the `MediaFile` (or better, its upload) onward.
+`PickResult` callback into a ViewModel; pass the `MediaFile` onward — it is a path, so state may hold it.
+Read its bytes (`readBytes()`, `api.data`) in the repository that uploads it, and `delete()` it after.
 
 ## Tests
 
 ```kotlin
+val image = testImage()                                   // suspend: it writes a real file to the cache
 val pickers = FakeMediaPickerProvider(answer = { request ->
     when (request) {
-        is PickRequest.Image -> PickResult.Picked(listOf(testImage()))
+        is PickRequest.Image -> PickResult.Picked(listOf(image))
         is PickRequest.File -> PickResult.Rejected(listOf(Rejection.TooLarge("a.pdf", 1, 2)))
     }
 })

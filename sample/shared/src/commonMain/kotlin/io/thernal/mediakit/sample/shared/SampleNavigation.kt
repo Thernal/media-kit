@@ -61,7 +61,7 @@ internal fun SampleNavigation() {
 
         is Screen.Preview -> Box(modifier = Modifier.fillMaxSize()) {
             ZoomableImage(
-                model = current.file.bytes,
+                model = current.file.path,
                 contentDescription = current.file.name,
                 modifier = Modifier.fillMaxSize(),
             )

@@ -1,5 +1,7 @@
 package io.thernal.mediakit.media.ui.crop
 
+import io.thernal.mediakit.media.api.data.fromBytes
+import io.thernal.mediakit.media.api.data.readBytes
 import io.thernal.mediakit.media.api.domain.MediaFile
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.NormalizedCropRect
@@ -36,7 +38,7 @@ internal actual suspend fun cropImage(
     jpegQuality: Int,
 ): MediaFile {
     return withContext(Dispatchers.Default) {
-        val image = UIImage.imageWithData(source.bytes.toNSData()) ?: error("Cannot decode ${source.name}")
+        val image = UIImage.imageWithData(source.readBytes().toNSData()) ?: error("Cannot decode ${source.name}")
         val upright = image.redrawn(orientation = UIImageOrientation.UIImageOrientationUp, maxSize = null)
             .CGImage ?: error("No pixels in ${source.name}")
         val sourceWidth = CGImageGetWidth(upright).toDouble()
@@ -54,7 +56,7 @@ internal actual suspend fun cropImage(
         val result = turned.redrawn(orientation = null, maxSize = maxOutputSize)
         val jpeg = UIImageJPEGRepresentation(result, jpegQuality / PERCENT) ?: error("JPEG encoding failed")
         val (outWidth, outHeight) = result.size.useContents { width.toInt() to height.toInt() }
-        MediaFile(
+        MediaFile.fromBytes(
             name = croppedName(source.name),
             bytes = jpeg.toByteArray(),
             mimeType = MimeType.Image.JPEG,

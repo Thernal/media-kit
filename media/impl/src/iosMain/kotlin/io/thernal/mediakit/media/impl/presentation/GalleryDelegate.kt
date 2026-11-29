@@ -1,6 +1,6 @@
 package io.thernal.mediakit.media.impl.presentation
 
-import io.thernal.mediakit.media.api.domain.MediaFile
+import io.thernal.mediakit.media.impl.domain.PickedBytes
 import io.thernal.mediakit.media.api.domain.MimeType
 import io.thernal.mediakit.media.api.domain.PickResult
 import io.thernal.mediakit.media.api.domain.Rejection
@@ -70,5 +70,5 @@ private suspend fun PHPickerResult.load(fallbackName: String): PickedItem {
             continuation.resume(data?.toByteArray())
         }
     } ?: return PickedItem.Refused(Rejection.Unreadable(name))
-    return PickedItem.Accepted(MediaFile(name = name, bytes = bytes, mimeType = mimeType))
+    return PickedItem.Accepted(PickedBytes(name = name, bytes = bytes, mimeType = mimeType))
 }

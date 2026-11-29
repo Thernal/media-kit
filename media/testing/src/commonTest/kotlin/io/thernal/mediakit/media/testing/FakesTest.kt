@@ -5,7 +5,9 @@ import io.thernal.mediakit.media.api.domain.PickResult
 import io.thernal.mediakit.media.api.presentation.FilePickerOptions
 import io.thernal.mediakit.media.api.presentation.ImagePickerOptions
 import kotlinx.coroutines.test.runTest
+import io.thernal.mediakit.media.api.data.readBytes
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -13,20 +15,32 @@ import kotlin.test.assertTrue
 class FakesTest {
     @Test
     fun `a pick is recorded and answered`() {
-        val image = testImage()
-        val fake = FakeMediaPickerProvider(answer = { PickResult.Picked(listOf(image)) })
-        var received: PickResult? = null
+        runTest {
+            val image = testImage()
+            val fake = FakeMediaPickerProvider(answer = { PickResult.Picked(listOf(image)) })
+            var received: PickResult? = null
 
-        fake.imagePicker(
-            options = ImagePickerOptions(maxItems = 3),
-            onResult = { received = it },
-        ).pick(ImageSource.Gallery)
+            fake.imagePicker(
+                options = ImagePickerOptions(maxItems = 3),
+                onResult = { received = it },
+            ).pick(ImageSource.Gallery)
 
-        assertEquals(
-            listOf<PickRequest>(PickRequest.Image(ImageSource.Gallery, ImagePickerOptions(maxItems = 3))),
-            fake.requests,
-        )
-        assertEquals(PickResult.Picked(listOf(image)), received)
+            assertEquals(
+                listOf<PickRequest>(PickRequest.Image(ImageSource.Gallery, ImagePickerOptions(maxItems = 3))),
+                fake.requests,
+            )
+            assertEquals(PickResult.Picked(listOf(image)), received)
+        }
+    }
+
+    @Test
+    fun `a test image is a real file with numbered bytes`() {
+        runTest {
+            val image = testImage(size = 3)
+
+            assertContentEquals(byteArrayOf(0, 1, 2), image.readBytes())
+            assertEquals(3L, image.size)
+        }
     }
 
     @Test

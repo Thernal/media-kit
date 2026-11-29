@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class MediaTypesTest {
@@ -26,17 +25,17 @@ class MediaTypesTest {
     }
 
     @Test
-    fun `files are equal by name and content`() {
-        val a = MediaFile(name = "a.jpg", bytes = byteArrayOf(1, 2), mimeType = MimeType.Image.JPEG)
-
-        assertEquals(a, a.copy(bytes = byteArrayOf(1, 2), uri = "elsewhere"))
-        assertNotEquals(a, a.copy(bytes = byteArrayOf(1, 3)))
+    fun `the extension is the lower-case part after the last dot`() {
+        assertEquals("jpeg", file(name = "My.Photo.JPEG").extension)
+        assertEquals("", file(name = "README").extension)
     }
 
     @Test
-    fun `the extension is the lower-case part after the last dot`() {
-        assertEquals("jpeg", MediaFile(name = "My.Photo.JPEG", bytes = ByteArray(0), mimeType = "").extension)
-        assertEquals("", MediaFile(name = "README", bytes = ByteArray(0), mimeType = "").extension)
+    fun `a file prints without its origin`() {
+        assertEquals(
+            "MediaFile(name=a.jpg, size=2, mimeType=image/jpeg, hasUri=true)",
+            file(name = "a.jpg").copy(mimeType = MimeType.Image.JPEG, uri = "content://a").toString(),
+        )
     }
 
     @Test
@@ -50,4 +49,8 @@ class MediaTypesTest {
         assertEquals("4:5", AspectRatio.R4_5.label)
         assertEquals(0.8f, AspectRatio.R4_5.value)
     }
+}
+
+private fun file(name: String): MediaFile {
+    return MediaFile(name = name, path = "/cache/$name", mimeType = "", size = 2)
 }

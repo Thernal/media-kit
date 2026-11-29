@@ -55,7 +55,7 @@ internal fun PickScreen(
         ) {
             picked.filter { it.mimeType.startsWith("image/") }.forEach { file ->
                 AsyncImage(
-                    model = file.bytes,
+                    model = file.path,
                     contentDescription = file.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(96.dp).clickable { onOpen(file) },
